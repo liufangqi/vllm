@@ -431,6 +431,17 @@ class BlockPool:
         start_token_idx = 0
         end_token_idx = num_cached_blocks * block_size
 
+        event = self._build_block_stored_event(
+            request,
+            block_hashes=cached_hashes,
+            parent_block_hash=parent_block_hash,
+            start_token_idx=start_token_idx,
+            end_token_idx=end_token_idx,
+            block_size=block_size,
+            kv_cache_group_id=kv_cache_group_id,
+            extra_keys_list=extra_keys_list,
+            lookahead_token_ids=lookahead_token_ids,
+        )
         logger.debug(
             "EmitCachedBlock event: block_size=%d, "
             "num_cached_blocks=%d, parent_block_hash=%s, "
@@ -438,23 +449,10 @@ class BlockPool:
             block_size,
             num_cached_blocks,
             parent_block_hash,
-            len(request.all_token_ids[start_token_idx:end_token_idx]),
+            len(event.token_ids),
             kv_cache_group_id,
         )
-
-        self.kv_event_queue.append(
-            self._build_block_stored_event(
-                request,
-                block_hashes=cached_hashes,
-                parent_block_hash=parent_block_hash,
-                start_token_idx=start_token_idx,
-                end_token_idx=end_token_idx,
-                block_size=block_size,
-                kv_cache_group_id=kv_cache_group_id,
-                extra_keys_list=extra_keys_list,
-                lookahead_token_ids=lookahead_token_ids,
-            )
-        )
+        self.kv_event_queue.append(event)
 
     def cache_partial_block(
         self,
